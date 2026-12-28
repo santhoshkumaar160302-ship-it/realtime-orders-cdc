@@ -72,7 +72,7 @@ flowchart LR
 
 ## Tech stack
 
-| Skill employers list | Where it's used here |
+|Technology| Where it's used here |
 |---|---|
 | Python, SQL | Simulator, Spark jobs, all transformations and checks |
 | Apache Kafka | Event backbone (KRaft mode, no ZooKeeper) |
@@ -117,9 +117,7 @@ make resume             #    restart traffic
 make chaos              # 8. kill Spark mid-batch + restart Debezium, then reconcile again
 ```
 
-`make chaos` is the strongest thing to show an interviewer: it hard-kills the
-streaming job and restarts Kafka Connect while orders keep flowing, then proves no
-row was lost, duplicated or left stale.
+`make chaos` is the failure-recovery drill: it hard-kills the streaming job and restarts Kafka Connect while orders keep flowing, then proves no row was lost, duplicated or left stale.
 
 Reconciliation output from a real run:
 
@@ -165,7 +163,7 @@ writes small delete files instead, so writes are cheap, but reads slow down as d
 files pile up. `make maintenance` pauses the streamer, compacts data files, rewrites
 delete files, expires old snapshots and resumes (see Results for the measured effect).
 
-**6. What can still go wrong?** (shows maturity)
+**6. What can still go wrong?**
 - *Transaction boundaries*: an order and its items are separate topics, so for a few
   seconds the lake may show an order before its items. The `orders.total_matches_items`
   check catches a permanently partial transaction.
@@ -205,7 +203,7 @@ unit tests on every push, and the full end-to-end pipeline on `main`.
 │   ├── quality_checks.py
 │   ├── build_gold.py           # gold tables + SCD2
 │   ├── maintenance.py          # compaction, snapshot expiry
-│   └── pipeline_stats.py       # numbers for your resume
+│   └── pipeline_stats.py       # throughput, latency and row counts
 ├── scripts/                    # connector registration, e2e test, chaos drill
 ├── tests/                      # pytest with local Spark
 └── .github/workflows/          # CI + end-to-end pipeline test
