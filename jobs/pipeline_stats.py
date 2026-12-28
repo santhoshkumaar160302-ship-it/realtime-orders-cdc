@@ -1,4 +1,4 @@
-"""Print the numbers you can quote on your resume and in interviews:
+"""Print pipeline statistics:
 throughput, end-to-end latency, row counts, plus an Iceberg time-travel demo.
 """
 

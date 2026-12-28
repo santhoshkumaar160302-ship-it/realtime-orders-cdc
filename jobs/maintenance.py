@@ -12,6 +12,7 @@ fails the compaction commit cleanly without corrupting the table.
 """
 
 import os
+from datetime import UTC, datetime, timedelta
 
 from pipeline.spark_session import build_spark
 from pipeline.tables import CATALOG, TABLES
@@ -27,6 +28,9 @@ def file_stats(spark, table: str) -> tuple[int, int]:
 
 def main() -> None:
     spark = build_spark("maintenance")
+    # Iceberg CALL procedures only take literal arguments, so work out the cut-off here.
+    # The Spark session runs in UTC (see spark_session.py).
+    cutoff = f"{datetime.now(UTC) - timedelta(hours=RETAIN_HOURS):%Y-%m-%d %H:%M:%S}"
     for t in TABLES.values():
         ident = f"silver.{t.name}"
         before = file_stats(spark, t.silver)
@@ -38,7 +42,7 @@ def main() -> None:
             spark.sql(f"CALL {CATALOG}.system.rewrite_position_delete_files(table => '{ident}')")
             spark.sql(
                 f"CALL {CATALOG}.system.expire_snapshots(table => '{ident}', "
-                f"older_than => current_timestamp() - INTERVAL {RETAIN_HOURS} HOURS, retain_last => 10)"
+                f"older_than => TIMESTAMP '{cutoff}', retain_last => 10)"
             )
         except Exception as e:  # noqa: BLE001 - report and continue with other tables
             print(f"{t.silver}: maintenance skipped ({type(e).__name__}: {str(e)[:200]})")
